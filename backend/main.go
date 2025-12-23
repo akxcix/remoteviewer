@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"sort"
 	"sync"
 
 	"github.com/gorilla/websocket"
@@ -12,18 +13,21 @@ import (
 type Counter struct {
 	Label string `json:"label"`
 	Count int    `json:"count"`
+	Order int    `json:"order"`
 }
 
 type CounterStore struct {
-	mu       sync.RWMutex
-	counters map[string]*Counter
-	clients  map[*websocket.Conn]bool
-	clientMu sync.Mutex
+	mu        sync.RWMutex
+	counters  map[string]*Counter
+	nextOrder int
+	clients   map[*websocket.Conn]bool
+	clientMu  sync.Mutex
 }
 
 var store = &CounterStore{
-	counters: make(map[string]*Counter),
-	clients:  make(map[*websocket.Conn]bool),
+	counters:  make(map[string]*Counter),
+	nextOrder: 0,
+	clients:   make(map[*websocket.Conn]bool),
 }
 
 var upgrader = websocket.Upgrader{
@@ -40,6 +44,9 @@ func (s *CounterStore) GetAll() []Counter {
 	for _, c := range s.counters {
 		result = append(result, *c)
 	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].Order < result[j].Order
+	})
 	return result
 }
 
@@ -48,7 +55,8 @@ func (s *CounterStore) Increment(label string) Counter {
 	defer s.mu.Unlock()
 
 	if _, exists := s.counters[label]; !exists {
-		s.counters[label] = &Counter{Label: label, Count: 0}
+		s.counters[label] = &Counter{Label: label, Count: 0, Order: s.nextOrder}
+		s.nextOrder++
 	}
 	s.counters[label].Count++
 	return *s.counters[label]
@@ -59,7 +67,8 @@ func (s *CounterStore) Decrement(label string) Counter {
 	defer s.mu.Unlock()
 
 	if _, exists := s.counters[label]; !exists {
-		s.counters[label] = &Counter{Label: label, Count: 0}
+		s.counters[label] = &Counter{Label: label, Count: 0, Order: s.nextOrder}
+		s.nextOrder++
 	}
 	s.counters[label].Count--
 	return *s.counters[label]
