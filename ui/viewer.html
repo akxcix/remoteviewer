@@ -162,6 +162,7 @@
     <script>
         const WS_URL = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
         let counters = {};
+        let counterOrder = [];
         let previousCounts = {};
         let ws;
 
@@ -188,14 +189,18 @@
                 const data = JSON.parse(event.data);
                 previousCounts = { ...counters };
                 counters = {};
-                data.forEach(c => counters[c.label] = c.count);
+                counterOrder = [];
+                data.forEach(c => {
+                    counters[c.label] = c.count;
+                    counterOrder.push(c.label);
+                });
                 renderCounters();
             };
         }
 
         function renderCounters() {
             const container = document.getElementById('countersContainer');
-            const labels = Object.keys(counters).sort();
+            const labels = counterOrder;
             
             if (labels.length === 0) {
                 container.innerHTML = `

@@ -262,12 +262,18 @@
     <script>
         const API_URL = '';
         let counters = {};
+        let counterOrder = [];
 
         async function fetchCounters() {
             try {
                 const res = await fetch(`${API_URL}/api/counters`);
                 const data = await res.json();
-                data.forEach(c => counters[c.label] = c.count);
+                counters = {};
+                counterOrder = [];
+                data.forEach(c => {
+                    counters[c.label] = c.count;
+                    counterOrder.push(c.label);
+                });
                 renderCounters();
             } catch (e) {
                 console.error('Failed to fetch counters:', e);
@@ -306,7 +312,7 @@
 
         function renderCounters() {
             const grid = document.getElementById('countersGrid');
-            const labels = Object.keys(counters);
+            const labels = counterOrder;
             
             if (labels.length === 0) {
                 grid.innerHTML = `
@@ -343,12 +349,17 @@
             
             if (!label) return;
             
-            if (!counters.hasOwnProperty(label)) {
+            const isNew = !counters.hasOwnProperty(label);
+            if (isNew) {
                 counters[label] = 0;
+                counterOrder.push(label);
                 renderCounters();
             }
             
             await incrementCounter(label);
+            if (isNew) {
+                await fetchCounters(); // Refresh to get server order
+            }
             input.value = '';
         });
 
