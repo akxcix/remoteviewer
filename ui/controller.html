@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controller | Remote Counter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-input: #1a1a24;
+            --accent: #00f5d4;
+            --accent-hover: #00d4b8;
+            --accent-dim: #00f5d420;
+            --purple: #9b5de5;
+            --text: #e8e8ed;
+            --text-dim: #6b6b7b;
+            --border: #1f1f2e;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text);
+            background-image: 
+                radial-gradient(circle at 10% 90%, var(--accent-dim) 0%, transparent 30%),
+                radial-gradient(circle at 90% 10%, #9b5de520 0%, transparent 30%);
+        }
+
+        .header {
+            padding: 2rem 3rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header h1 span {
+            color: var(--accent);
+        }
+
+        .nav-link {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-link:hover {
+            color: var(--accent);
+        }
+
+        .main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .add-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .add-section h2 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+        }
+
+        .add-form {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .add-form input {
+            flex: 1;
+            padding: 1rem 1.25rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .add-form input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .add-form input:focus {
+            border-color: var(--accent);
+        }
+
+        .add-form button {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--accent), var(--purple));
+            border: none;
+            border-radius: 10px;
+            color: var(--bg-dark);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .add-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px -10px var(--accent);
+        }
+
+        .counters-section h2 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+        }
+
+        .counters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .counter-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.75rem;
+            transition: border-color 0.2s;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .counter-card:hover {
+            border-color: var(--accent);
+        }
+
+        .counter-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+
+        .counter-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--text) 0%, var(--text-dim) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .counter-btn {
+            flex: 1;
+            padding: 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .counter-btn.increment:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--bg-dark);
+        }
+
+        .counter-btn.decrement:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: white;
+        }
+
+        .counter-btn:active {
+            transform: scale(0.98);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-dim);
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>🎮 <span>/controller</span></h1>
+        <a href="/viewer.html" class="nav-link">→ View counters</a>
+    </header>
+
+    <main class="main">
+        <section class="add-section">
+            <h2>Add New Counter</h2>
+            <form class="add-form" id="addForm">
+                <input type="text" id="labelInput" placeholder="Enter counter label..." autocomplete="off">
+                <button type="submit">Add Counter</button>
+            </form>
+        </section>
+
+        <section class="counters-section">
+            <h2>Your Counters</h2>
+            <div class="counters-grid" id="countersGrid">
+                <div class="empty-state">
+                    <div class="icon">📭</div>
+                    <p>No counters yet. Add one above!</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = '';
+        let counters = {};
+
+        async function fetchCounters() {
+            try {
+                const res = await fetch(`${API_URL}/api/counters`);
+                const data = await res.json();
+                data.forEach(c => counters[c.label] = c.count);
+                renderCounters();
+            } catch (e) {
+                console.error('Failed to fetch counters:', e);
+            }
+        }
+
+        async function incrementCounter(label) {
+            try {
+                const res = await fetch(`${API_URL}/api/increment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ label })
+                });
+                const data = await res.json();
+                counters[data.label] = data.count;
+                renderCounters();
+            } catch (e) {
+                console.error('Failed to increment counter:', e);
+            }
+        }
+
+        async function decrementCounter(label) {
+            try {
+                const res = await fetch(`${API_URL}/api/decrement`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ label })
+                });
+                const data = await res.json();
+                counters[data.label] = data.count;
+                renderCounters();
+            } catch (e) {
+                console.error('Failed to decrement counter:', e);
+            }
+        }
+
+        function renderCounters() {
+            const grid = document.getElementById('countersGrid');
+            const labels = Object.keys(counters);
+            
+            if (labels.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <p>No counters yet. Add one above!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = labels.map(label => `
+                <div class="counter-card">
+                    <div class="counter-label">${escapeHtml(label)}</div>
+                    <div class="counter-value">${counters[label]}</div>
+                    <div class="btn-group">
+                        <button class="counter-btn decrement" onclick="decrementCounter('${escapeHtml(label)}')">−1</button>
+                        <button class="counter-btn increment" onclick="incrementCounter('${escapeHtml(label)}')">+1</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('labelInput');
+            const label = input.value.trim();
+            
+            if (!label) return;
+            
+            if (!counters.hasOwnProperty(label)) {
+                counters[label] = 0;
+                renderCounters();
+            }
+            
+            await incrementCounter(label);
+            input.value = '';
+        });
+
+        // Initial fetch
+        fetchCounters();
+    </script>
+</body>
+</html>
+

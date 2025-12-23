@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viewer | Remote Counter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #050508;
+            --accent: #00f5d4;
+            --purple: #9b5de5;
+            --text: #ffffff;
+            --text-dim: #4a4a5a;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-dark);
+            color: var(--text);
+            display: flex;
+            align-items: stretch;
+        }
+
+        .counters-container {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        .counter {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-right: 1px solid #1a1a2e;
+        }
+
+        .counter:last-child {
+            border-right: none;
+        }
+
+        .counter::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .counter:nth-child(1)::before {
+            background: radial-gradient(ellipse at center, var(--accent) 0%, transparent 70%);
+        }
+
+        .counter:nth-child(2)::before {
+            background: radial-gradient(ellipse at center, var(--purple) 0%, transparent 70%);
+        }
+
+        .counter:nth-child(3)::before {
+            background: radial-gradient(ellipse at center, #f72585 0%, transparent 70%);
+        }
+
+        .counter:nth-child(4)::before {
+            background: radial-gradient(ellipse at center, #4cc9f0 0%, transparent 70%);
+        }
+
+        .counter-label {
+            font-size: clamp(1rem, 3vw, 2rem);
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 2rem;
+            opacity: 0.6;
+        }
+
+        .counter-value {
+            font-size: clamp(6rem, 20vw, 16rem);
+            font-weight: 700;
+            line-height: 1;
+            transition: transform 0.15s ease;
+        }
+
+        .counter.updated .counter-value {
+            animation: bump 0.2s ease;
+        }
+
+        @keyframes bump {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .status-indicator {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            opacity: 0.5;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-dim);
+        }
+
+        .status-dot.connected {
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dim);
+            font-size: 1.5rem;
+        }
+
+        .empty-state small {
+            margin-top: 1rem;
+            font-size: 1rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="status-indicator">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Connecting</span>
+    </div>
+
+    <div class="counters-container" id="countersContainer">
+        <div class="empty-state">
+            <span>Waiting for counters...</span>
+            <small>Add some from /controller</small>
+        </div>
+    </div>
+
+    <script>
+        const WS_URL = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
+        let counters = {};
+        let previousCounts = {};
+        let ws;
+
+        function connect() {
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                document.getElementById('statusDot').classList.add('connected');
+                document.getElementById('statusText').textContent = 'Live';
+            };
+
+            ws.onclose = () => {
+                document.getElementById('statusDot').classList.remove('connected');
+                document.getElementById('statusText').textContent = 'Reconnecting';
+                setTimeout(connect, 2000);
+            };
+
+            ws.onerror = () => {
+                document.getElementById('statusDot').classList.remove('connected');
+                document.getElementById('statusText').textContent = 'Error';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                previousCounts = { ...counters };
+                counters = {};
+                data.forEach(c => counters[c.label] = c.count);
+                renderCounters();
+            };
+        }
+
+        function renderCounters() {
+            const container = document.getElementById('countersContainer');
+            const labels = Object.keys(counters).sort();
+            
+            if (labels.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span>Waiting for counters...</span>
+                        <small>Add some from /controller</small>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = labels.map(label => {
+                const changed = previousCounts[label] !== counters[label];
+                return `
+                    <div class="counter ${changed ? 'updated' : ''}" data-label="${escapeHtml(label)}">
+                        <div class="counter-label">${escapeHtml(label)}</div>
+                        <div class="counter-value">${counters[label]}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        connect();
+    </script>
+</body>
+</html>
